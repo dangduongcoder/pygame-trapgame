@@ -41,6 +41,9 @@ class Level:
         self.fruit_assets = import_fruits('assets/sprites/Items/Fruits')
         self.collected_frames = import_collected_effect('assets/sprites/Items/Fruits')
 
+        # Level state
+        self.level_completed = False
+
     def get_saw_waypoints(self, start_tx, start_ty, path_map):
         waypoints = [(start_tx * TILE_SIZE + TILE_SIZE // 2, start_ty * TILE_SIZE + TILE_SIZE // 2)]
         visited = set([f"{start_tx},{start_ty}"])
@@ -209,6 +212,12 @@ class Level:
                 effect = CollectedEffect(fruit.rect.center, self.collected_frames)
                 self.visible_sprites.add(effect)
                 self.active_sprites.add(effect)
+        
+        # Check for win condition
+        if not self.fruit_sprites and not self.level_completed:
+            # We check if there were fruits to begin with (optional, but good)
+            # For now, if current level has no fruits, it's completed
+            self.level_completed = True
 
     def restart(self):
         self.visible_sprites.empty()

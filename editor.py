@@ -28,7 +28,8 @@ class Editor:
             self.fruit_previews[name] = frames[0]
         
         # Level data
-        self.level_path = 'levels/level_0.json'
+        self.level_id = 0
+        self.level_path = f'levels/level_{self.level_id}.json'
         self.background_type = list(self.background_assets.keys())[0] if self.background_assets else None
         
         # New Dictionary-based layers for "Infinite" grid
@@ -57,24 +58,28 @@ class Editor:
         self.delete_mode = False
 
     def load_level(self):
+        self.level_path = f'levels/level_{self.level_id}.json'
         if os.path.exists(self.level_path):
             with open(self.level_path, 'r') as f:
                 data = json.load(f)
                 
-                # Check if it's old format (list of lists)
+                # Clear current layers
+                self.layers = {'terrain': {}, 'objects': {}, 'paths': {}, 'background': {}}
+                
                 raw_layers = data.get('layers', {})
                 for layer_name, content in raw_layers.items():
-                    if isinstance(content, list): # Migrate old list format
-                        for r, row in enumerate(content):
-                            for c, cell in enumerate(row):
-                                if cell != '-1':
-                                    self.layers[layer_name][f"{c},{r}"] = cell
-                    else:
-                        self.layers[layer_name] = content
+                    self.layers[layer_name] = content
                 
                 self.background_type = data.get('background_type', self.background_type)
+                print(f"Level {self.level_id} loaded.")
+        else:
+            print(f"Level {self.level_id} not found. Starting new.")
+            self.clear_all()
 
     def save_level(self):
+        # Update path before saving
+        self.level_path = f'levels/level_{self.level_id}.json'
+        
         # Check for spawn point before saving
         has_spawn = any(cell == 'P' for cell in self.layers['objects'].values())
         if not has_spawn:
@@ -378,7 +383,12 @@ class Editor:
                     if event.key == pygame.K_l: self.load_level()
                     if event.key == pygame.K_n: self.clear_all()
                     if event.key == pygame.K_e: self.delete_mode = not self.delete_mode
-                    if event.key == pygame.K_c: self.clear_all()
+                    if event.key == pygame.K_LEFTBRACKET: 
+                        self.level_id = max(0, self.level_id - 1)
+                        print(f"Level ID changed to: {self.level_id}")
+                    if event.key == pygame.K_RIGHTBRACKET: 
+                        self.level_id += 1
+                        print(f"Level ID changed to: {self.level_id}")
             
             self.screen.fill('#111111')
             self.handle_input()
@@ -393,7 +403,7 @@ class Editor:
                 font = pygame.font.SysFont('Arial', 18)
                 mode = "DELETE" if self.delete_mode else f"{self.current_layer}:{self.current_tile}"
                 color = 'red' if self.delete_mode else 'white'
-                msg = f"Mode: {mode} | [TAB] Palette | [P] Save | [L] Load | [N] New | WASD Pan"
+                msg = f"Level: {self.level_id} | Mode: {mode} | [TAB] Palette | [P] Save | [L] Load | [[] / []] Switch Level"
                 self.screen.blit(font.render(msg, True, color), (10, HEIGHT - 30))
                 
                 if not has_spawn:
